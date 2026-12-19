@@ -39,7 +39,7 @@ const descriptionChildren = (description) => {
         }
 
         const isNumberedChild = bullet && stack.length && stack[0].numbered && rawIndent === 0;
-        const indent = bullet && (isNumberedChild || stack[stack.length - 1].indent === rawIndent)
+        const indent = bullet && stack.length && (isNumberedChild || stack[stack.length - 1].indent === rawIndent)
             ? rawIndent + 1
             : rawIndent;
 
@@ -88,11 +88,12 @@ const toTaskMindmapData = (tasks) => ({
 });
 
 const escapeMindmapLabel = (label) => String(label)
-    .replace(/\\/g, '\\\\')
-    .replace(/\[/g, '\\[')
-    .replace(/\]/g, '\\]')
-    .replace(/[\r\n]+/g, ' ')
-    .trim();
+    .replace(/%%\{[\s\S]*?\}%%/g, '')
+    .replace(/%%/g, '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\\[\](){}<>`"'#;]/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim() || 'Untitled';
 
 const toMermaidMindmap = (tasks) => {
     const tree = toTaskMindmapData(tasks);

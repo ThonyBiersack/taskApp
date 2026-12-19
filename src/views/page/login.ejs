@@ -12,6 +12,7 @@
 		</div>
 
 		<form class="login-form" action="/" method="post">
+			<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 			<div class="field-group">
 				<label for="username">Username</label>
 				<input id="username" name="username" type="text" autocomplete="username" placeholder="e.g. khodjie" required>

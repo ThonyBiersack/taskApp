@@ -2,192 +2,202 @@ import Users from "../database/userSchema.js";
 import * as v from "../validation/validator.js";
 import generate from "../helper/token.js";
 import bcrypt from "bcrypt";
+import { getCookieOptions } from "../middleware/security.js";
 
-const loginFormController = (async (req, res) => {
+// Precomputed dummy bcrypt hash (cost 12) to keep login timing consistent when user is not found
+const DUMMY_PASSWORD_HASH = "$2b$12$C6UzMDM.H6dfI/f/IKxGhu6L0iP7G1rY2VQeH/1J2w8C9a4b5c6d7";
+
+const loginFormController = async (req, res) => {
     try {
-        return await res.render('page/login', { title: 'login' });
-    } catch (error) {
-        return res.status(500).json({
-            success: false,
-            message: error
-        })
+        return res.render('page/login', { title: 'login' });
+    } catch {
+        return res.status(500).render('page/handle', {
+            title: 'Server Error',
+            status: 'error',
+            httpStatus: 500,
+            message: 'Unable to load login page. Please try again later.'
+        });
     }
-});
+};
 
-const loginController = (async (req, res) => {
+const loginController = async (req, res) => {
     try {
         const login = v.Login.safeParse(req.body);
 
         if (!login.success) {
-            return res.status(401).render('page/handle', {
-                title: 'fields is undefined',
+            return res.status(400).render('page/handle', {
+                title: 'Invalid input',
                 status: 'error',
-                httpStatus: 401,
-                message: login.error.flattenError(),
-            })
-        };
+                httpStatus: 400,
+                message: v.formatValidationError(login.error),
+            });
+        }
+
         const { username, password } = login.data;
         const cari = await Users.findOne({ username });
 
-        if (!cari) {
+        const passwordHash = cari ? cari.password : DUMMY_PASSWORD_HASH;
+        const isValid = await bcrypt.compare(password, passwordHash);
+
+        if (!cari || !isValid) {
             return res.status(401).render('page/handle', {
-                title: 'login failed',
-                status: 'error',
+                title: 'Login failed',
+                status: 'unauthorized',
                 httpStatus: 401,
-                message: 'Username or Password is wrong, please try again'
-            })
+                message: 'Username or password is wrong, please try again.'
+            });
         }
 
-        const decode = await bcrypt.compare(password, cari.password);
-        if (!decode) {
-            return res.status(401).render('page/handle', {
-                title: 'login failed',
-                status: 'error',
-                httpStatus: 401,
-                message: 'Username or Password is wrong, please try again'
-            })
-        }
         const token = generate(cari);
-
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 5 * 60 * 60 * 1000
-        })
+        res.cookie("token", token, getCookieOptions(5 * 60 * 60 * 1000));
 
         return res.redirect(303, '/dashboard');
-
-    } catch (error) {
+    } catch {
         return res.status(500).render('page/handle', {
-            title: 'server not connect',
-            status: 'server error',
+            title: 'Server error',
+            status: 'error',
             httpStatus: 500,
-            message: 'try again for a few moment'
-        })
-    };
-})
-
-const formRegController = (async (req, res) => {
-    try {
-        return await res.render('page/signup', { title: 'register' })
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            status: 'server error',
-            httpStatus: 500,
-            message: 'try again for a few moment'
+            message: 'Try again in a few moments.'
         });
     }
-});
+};
 
-const registController = (async (req, res) => {
+const formRegController = async (req, res) => {
+    try {
+        return res.render('page/signup', { title: 'register' });
+    } catch {
+        return res.status(500).render('page/handle', {
+            title: 'Server Error',
+            status: 'error',
+            httpStatus: 500,
+            message: 'Unable to load registration page. Please try again later.'
+        });
+    }
+};
+
+const registController = async (req, res) => {
     try {
         const newUser = v.Register.safeParse(req.body);
 
         if (!newUser.success) {
             return res.status(400).render('page/handle', {
                 title: 'Registration error',
-                status: 'invalid-input',
+                status: 'error',
                 httpStatus: 400,
-                message: newUser.error.flattenError(),
+                message: v.formatValidationError(newUser.error),
             });
         }
+
         const { name, username, email, password } = newUser.data;
         const enkrip = await bcrypt.hash(password, 12);
 
-        const user = await Users.create({
+        await Users.create({
             name,
             username,
             email,
             password: enkrip,
+            role: 'user'
         });
 
-        return res.redirect(303, `/handle?status=success&message=${encodeURIComponent(`Account created for ${user.username}.`)}`);
+        return res.redirect(303, '/handle?status=success&code=account-created');
     } catch (error) {
+        if (error?.code === 11000) {
+            return res.status(409).render('page/handle', {
+                title: 'Registration error',
+                status: 'error',
+                httpStatus: 400,
+                message: 'Username or email is already in use.'
+            });
+        }
+
         return res.status(500).render('page/handle', {
             title: 'Registration error',
-            status: 'server error',
+            status: 'error',
             httpStatus: 500,
-            message: 'try again for a few moment'
+            message: 'Try again in a few moments.'
         });
-    };
-})
+    }
+};
 
-const forgetFormController = (async (req, res) => {
+const forgetFormController = async (req, res) => {
     try {
-        return await res.render('page/forgetPass', { title: 'reset password' });
-    } catch (error) {
+        return res.render('page/forgetPass', { title: 'change password' });
+    } catch {
         return res.status(500).render('page/handle', {
             title: 'Error',
-            status: 'server error',
+            status: 'error',
             httpStatus: 500,
-            message: 'try again for a few moment'
-        })
+            message: 'Try again in a few moments.'
+        });
     }
-});
+};
 
-const forgetController = (async (req, res) => {
+const forgetController = async (req, res) => {
     try {
         const reset = v.ResetPassword.safeParse(req.body);
 
         if (!reset.success) {
             return res.status(400).render('page/handle', {
-                title: 'Reset failed',
+                title: 'Password change failed',
                 status: 'error',
                 httpStatus: 400,
-                message: reset.error.flattenError(),
+                message: v.formatValidationError(reset.error),
             });
-        };
-        const { username, newPassword } = reset.data;
+        }
+
+        const { username, oldPassword, newPassword } = reset.data;
         const user = await Users.findOne({ username });
 
-        if (!user) {
+        const passwordHash = user ? user.password : DUMMY_PASSWORD_HASH;
+        const matches = await bcrypt.compare(oldPassword, passwordHash);
+
+        if (!user || !matches) {
             return res.status(401).render('page/handle', {
-                title: 'reset failed',
-                status: 'error',
+                title: 'Password change failed',
+                status: 'unauthorized',
                 httpStatus: 401,
-                message: 'Username is incorrect, please try again'
-            })
+                message: 'Username or current password is incorrect.'
+            });
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 12);
-        await Users.updateOne({ username }, { password: hashedPassword });
+        await Users.updateOne({ _id: user._id }, { $set: { password: hashedPassword } });
 
-        return res.redirect(303, `/handle?status=success&message=${encodeURIComponent(`Password reset successfully for ${username}.`)}`);
-    } catch (error) {
+        res.clearCookie('token', getCookieOptions());
+        return res.redirect(303, '/handle?status=success&code=password-updated');
+    } catch {
         return res.status(500).render('page/handle', {
-            title: 'server error',
-            status: 'server error',
+            title: 'Server error',
+            status: 'error',
             httpStatus: 500,
-            message: 'try again for a few moment'
-        })
-    };
-})
+            message: 'Try again in a few moments.'
+        });
+    }
+};
 
 // fallback
-const notFoundController = (async (req, res) => {
-    return await res.status(404).render('page/handle', {
+const notFoundController = async (req, res) => {
+    return res.status(404).render('page/handle', {
         title: "Page Not Found",
         status: "not-found",
         httpStatus: 404,
         message: "The page you are looking for does not exist. Please check the URL and try again."
     });
-});
+};
 
-const logOutController = (async (req, res) => {
+const logOutController = async (req, res) => {
     try {
-        res.clearCookie('token');
+        res.clearCookie('token', getCookieOptions());
         return res.redirect(303, '/');
-    } catch (error) {
+    } catch {
         return res.status(500).render('page/handle', {
-            title: 'server error',
-            status: 'server error',
+            title: 'Server error',
+            status: 'error',
             httpStatus: 500,
-            message: 'try again for a few moment'
-        })
-    };
-})
+            message: 'Try again in a few moments.'
+        });
+    }
+};
 
 export {
     loginFormController,

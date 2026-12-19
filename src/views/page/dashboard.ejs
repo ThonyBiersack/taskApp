@@ -129,6 +129,7 @@
 			</section>
 
 			<form class="task-modal-form" method="POST" id="edit-task-form">
+				<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 				<div class="field-group">
 					<label for="edit-task-title">Title</label>
 					<input type="text" id="edit-task-title" name="title" required maxlength="20">
@@ -166,11 +167,12 @@
 	let mindmapUpdateTimer;
 
 	const mindmapLabel = (value) => String(value || 'Untitled task')
-		.replace(/\\/g, '\\\\')
-		.replace(/\[/g, '\\[')
-		.replace(/\]/g, '\\]')
-		.replace(/[\r\n]+/g, ' ')
-		.trim();
+		.replace(/%%\{[\s\S]*?\}%%/g, '')
+		.replace(/%%/g, '')
+		.replace(/[\r\n\t]+/g, ' ')
+		.replace(/[\\[\](){}<>`"'#;]/g, ' ')
+		.replace(/\s{2,}/g, ' ')
+		.trim() || 'Untitled';
 
 	const updateTaskMindmap = () => {
 		if (!window.renderTaskMindmap) return;
@@ -191,7 +193,7 @@
 			}
 
 			const isNumberedChild = bullet && stack.length && stack[0].numbered && rawIndent === 0;
-			const indent = bullet && (isNumberedChild || stack[stack.length - 1].indent === rawIndent)
+			const indent = bullet && stack.length && (isNumberedChild || stack[stack.length - 1].indent === rawIndent)
 				? rawIndent + 1
 				: rawIndent;
 			while (stack.length && stack[stack.length - 1].indent >= indent) stack.pop();

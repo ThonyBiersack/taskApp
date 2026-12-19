@@ -12,6 +12,7 @@
 		</div>
 
 		<form class="login-form signup-form" action="/register" method="post">
+			<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 			<div class="field-group">
 				<label for="name">Full name</label>
 				<input id="name" name="name" type="text" autocomplete="name" placeholder="Your name" required>
@@ -38,7 +39,7 @@
 
 			<div class="field-group">
 				<label for="password-confirmation">Confirm password</label>
-				<input id="password-confirmation" type="password" autocomplete="new-password" placeholder="Repeat your password" minlength="8" required>
+				<input id="password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" placeholder="Repeat your password" minlength="8" required>
 				<small class="field-hint">Re-enter the same password to confirm it matches.</small>
 			</div>
 

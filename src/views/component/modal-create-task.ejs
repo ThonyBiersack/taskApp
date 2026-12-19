@@ -9,6 +9,7 @@
 		</header>
 
 		<form class="task-modal-form" method="POST" action="/tasks" id="create-task-form">
+			<input type="hidden" name="_csrf" value="<%= csrfToken %>">
 			<div class="field-group">
 				<label for="task-title">Title <span style="color:var(--lime)">*</span></label>
 				<input type="text" id="task-title" name="title" placeholder="What needs to be done?" required

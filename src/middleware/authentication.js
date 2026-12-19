@@ -1,26 +1,36 @@
 import jwt from "jsonwebtoken";
+import { getCookieOptions } from "./security.js";
 
 const verifikasi = (req, res, next) => {
     try {
-        const token = req.cookies.token;
+        const token = req.cookies?.token;
 
-        if (!token) {
+        if (!token || typeof token !== "string") {
             return res.status(401).render('page/handle', {
-                title: 'you not logged in, please login first',
-                status: 'not-found',
+                title: 'Unauthorized',
+                status: 'unauthorized',
                 httpStatus: 401,
-                message: 'please login first'
+                message: 'Please log in first.'
             });
         }
 
-        const decoded = jwt.verify(token, process.env.KEY);
+        const decoded = jwt.verify(token, process.env.KEY, {
+            algorithms: ['HS256']
+        });
+
+        if (!decoded?.userId || !decoded?.username) {
+            res.clearCookie('token', getCookieOptions());
+            return res.status(401).redirect('/');
+        }
+
         req.user = decoded;
         res.locals.currentUser = decoded;
 
         return next();
     } catch {
+        res.clearCookie('token', getCookieOptions());
         return res.status(401).redirect('/');
     }
-}
+};
 
-export default verifikasi
+export default verifikasi;

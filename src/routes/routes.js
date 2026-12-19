@@ -15,20 +15,21 @@ import {
     updateTaskController,
 } from "../controller/uiController.js";
 import verifikasi from '../middleware/authentication.js';
+import { authRateLimiter, verifyCsrf } from '../middleware/security.js';
 
 const router = express.Router();
 
 router.route('/')
     .get(loginFormController)
-    .post(loginController)
+    .post(authRateLimiter, verifyCsrf, loginController)
 
 router.route('/register')
     .get(formRegController)
-    .post(registController);
+    .post(authRateLimiter, verifyCsrf, registController);
 
 router.route('/forgot-password')
     .get(forgetFormController)
-    .post(forgetController);
+    .post(authRateLimiter, verifyCsrf, forgetController);
 
 router.route('/handle')
     .get(handleController);
@@ -38,12 +39,13 @@ router.route('/dashboard')
 
 router.route('/logout')
     .get(logOutController)
+    .post(verifyCsrf, logOutController)
 
 router.route('/tasks')
-    .post(verifikasi, taskController)
+    .post(verifikasi, verifyCsrf, taskController)
 
 router.route('/tasks/:id')
-    .post(verifikasi, updateTaskController)
+    .post(verifikasi, verifyCsrf, updateTaskController)
 
 // router.route('/admin')
 //     .get(verifikasi, adminController)

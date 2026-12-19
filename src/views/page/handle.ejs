@@ -23,6 +23,18 @@
 			<h1 id="handle-title">Please check your login details.</h1>
 			<p class="handle-message"><%= message %></p>
 			<a class="handle-button" href="/">Try again <span aria-hidden="true">&#8594;</span></a>
+		<% } else if (httpStatus === 403) { %>
+			<p class="handle-code">403</p>
+			<p class="eyebrow">Forbidden</p>
+			<h1 id="handle-title">Request blocked for security.</h1>
+			<p class="handle-message"><%= message %></p>
+			<a class="handle-button" href="/">Go back <span aria-hidden="true">&#8592;</span></a>
+		<% } else if (httpStatus === 429) { %>
+			<p class="handle-code">429</p>
+			<p class="eyebrow">Too many requests</p>
+			<h1 id="handle-title">Please slow down.</h1>
+			<p class="handle-message"><%= message %></p>
+			<a class="handle-button" href="/">Back to sign in <span aria-hidden="true">&#8592;</span></a>
 		<% } else if (httpStatus === 404) { %>
 			<p class="handle-code">404</p>
 			<p class="eyebrow">Not found</p>
